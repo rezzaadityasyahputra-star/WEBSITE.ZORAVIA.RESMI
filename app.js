@@ -1,20 +1,50 @@
-
 // Konfigurasi API-Football
 const API_KEY = "adcbd666d88e0aaf923a43bac679b3f2";
 const API_BASE = "https://v3.football.api-sports.io";
 
 // State Aplikasi
 let allMatches = [];
+let previousScoreMap = {};
 let currentFilter = "all";
 let currentSearch = "";
 let selectedDate = formatDateISO(new Date());
 let favoriteIds = JSON.parse(localStorage.getItem("haloplus_fav_matches") || "[]");
 let activeTabName = "home";
+let autoRefreshTimer = null;
+
+// Pengaturan Tersimpan di Tab Profile / Pengaturan
+let appSettings = JSON.parse(localStorage.getItem("haloplus_score_settings") || "null") || {
+  notifications: true,
+  sound: true,
+  autoRefreshSec: 60,
+  onlyFavNotif: false
+};
+
+function saveSettings() {
+  localStorage.setItem("haloplus_score_settings", JSON.stringify(appSettings));
+}
+
+// Intro Motion: Logo halo+ lalu muncul "score" di bawah halo+
+function runIntroMotion() {
+  const introEl = document.getElementById("introScreen");
+  if (!introEl) return;
+
+  setTimeout(() => {
+    introEl.classList.add("hide");
+  }, 1650);
+}
 
 // Web Audio API untuk efek klik tombol lembut
 function playTapSound() {
+  if (!appSettings.sound) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!window._audioCtx) {
+      window._audioCtx = new AudioCtx();
+    }
+    const ctx = window._audioCtx;
+    if (ctx.state === "suspended") ctx.resume();
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
@@ -32,12 +62,25 @@ function playTapSound() {
 // Notifikasi Toast
 function showToast(msg) {
   const toast = document.getElementById("toast");
+  if (!toast) return;
   toast.textContent = msg;
   toast.classList.add("show");
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => {
     toast.classList.remove("show");
-  }, 2300);
+  }, 2500);
+}
+
+// Kirim Notifikasi Skor / Goal (Browser Notification + Toast)
+function triggerScoreNotification(title, body) {
+  if (!appSettings.notifications) return;
+  showToast(`🔔 ${title} — ${body}`);
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(title, { body });
+    } catch (e) {}
+  }
 }
 
 // Format Tanggal YYYY-MM-DD
@@ -51,6 +94,7 @@ function formatDateISO(dateObj) {
 // Render Strip Tanggal (Kemarin, Hari Ini, Besok, dll)
 function initDateStrip() {
   const strip = document.getElementById("dateStrip");
+  if (!strip) return;
   strip.innerHTML = "";
 
   for (let offset = -2; offset <= 3; offset++) {
@@ -81,16 +125,15 @@ function switchTab(index, tabName) {
   playTapSound();
   activeTabName = tabName;
 
-  // Geser Liquid Glass Indicator
   const indicator = document.getElementById("liquidIndicator");
-  indicator.style.transform = `translateX(${index * 100}%)`;
+  if (indicator) {
+    indicator.style.transform = `translateX(${index * 100}%)`;
+  }
 
-  // Update status aktif nav item
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.classList.toggle("active", item.dataset.tab === tabName);
   });
 
-  // Tampilkan section tab terkait
   document.querySelectorAll(".tab-section").forEach((sec) => {
     sec.classList.remove("active");
   });
@@ -102,6 +145,7 @@ function switchTab(index, tabName) {
 
 // Filter Cepat Live dari Home
 function filterByLiveQuick() {
+  playTapSound();
   currentFilter = "live";
   document.querySelectorAll("#filterPills .glass-pill-btn[data-filter]").forEach((b) => {
     b.classList.toggle("active", b.dataset.filter === "live");
@@ -109,17 +153,42 @@ function filterByLiveQuick() {
   switchTab(1, "score");
 }
 
+// Deteksi Perubahan Skor untuk Notifikasi Otomatis
+function detectScoreChanges(matches) {
+  matches.forEach((m) => {
+    const fid = m.fixture.id;
+    const h = m.goals.home;
+    const a = m.goals.away;
+    if (h === null || a === null) return;
+
+    const key = `${h}-${a}`;
+    const prev = previousScoreMap[fid];
+
+    if (prev && prev !== key) {
+      const isFav = favoriteIds.includes(fid);
+      if (!appSettings.onlyFavNotif || isFav) {
+        triggerScoreNotification(
+          `GOAL! ${m.teams.home.name} vs ${m.teams.away.name}`,
+          `Skor berubah menjadi ${h} - ${a} (${m.fixture.status.elapsed || ""} menit)`
+        );
+      }
+    }
+    previousScoreMap[fid] = key;
+  });
+}
+
 // Ambil Data Pertandingan Real-Time dari API-Football
 async function fetchMatches(manual = false) {
   const statusLabel = document.getElementById("apiStatusLabel");
   const profileState = document.getElementById("profileApiState");
+  const lastSyncEl = document.getElementById("lastSyncTime");
 
   if (manual) {
     renderSkeletons();
   }
 
   try {
-    statusLabel.textContent = "Memuat API...";
+    if (statusLabel) statusLabel.textContent = "Memuat API...";
     const res = await fetch(`${API_BASE}/fixtures?date=${selectedDate}`, {
       method: "GET",
       headers: {
@@ -131,14 +200,15 @@ async function fetchMatches(manual = false) {
 
     if (json.errors && Object.keys(json.errors).length > 0) {
       const errMsg = Object.values(json.errors)[0];
-      statusLabel.textContent = "Limit / Info API";
-      profileState.textContent = errMsg;
+      if (statusLabel) statusLabel.textContent = "Limit / Info API";
+      if (profileState) profileState.textContent = errMsg;
       showToast("API Info: " + errMsg);
       renderEmptyError(errMsg);
       return;
     }
 
     allMatches = Array.isArray(json.response) ? json.response : [];
+    detectScoreChanges(allMatches);
 
     // Prioritaskan liga populer agar tampil paling atas mirip AiScore
     const priorityLeagues = [39, 140, 135, 78, 61, 2, 3, 274];
@@ -154,15 +224,25 @@ async function fetchMatches(manual = false) {
       return a.fixture.timestamp - b.fixture.timestamp;
     });
 
-    statusLabel.textContent = `Live • ${allMatches.length} Laga`;
-    profileState.textContent = "Terhubung (API-Football)";
-    if (manual) showToast("Skor berhasil diperbarui!");
+    const nowTime = new Date().toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    if (statusLabel) statusLabel.textContent = `Live • ${allMatches.length} Laga`;
+    if (profileState) profileState.textContent = "Terhubung (API-Football)";
+    if (lastSyncEl) lastSyncEl.textContent = nowTime;
+
+    if (manual) {
+      showToast("Skor berhasil diperbarui!");
+    }
 
     updateDashboardStats();
     renderAllViews();
   } catch (err) {
-    statusLabel.textContent = "Gagal Memuat";
-    profileState.textContent = "Koneksi Terputus";
+    if (statusLabel) statusLabel.textContent = "Gagal Memuat";
+    if (profileState) profileState.textContent = "Koneksi Terputus";
     renderEmptyError("Gagal terhubung ke server API. Periksa koneksi internet Anda.");
   }
 }
@@ -177,10 +257,112 @@ function isMatchFinished(shortStatus) {
 
 function updateDashboardStats() {
   const liveCount = allMatches.filter((m) => isMatchLive(m.fixture.status.short)).length;
-  document.getElementById("statTotal").textContent = allMatches.length;
-  document.getElementById("statLive").textContent = liveCount;
-  document.getElementById("statFav").textContent = favoriteIds.length;
-  document.getElementById("profileFavCount").textContent = `${favoriteIds.length} Laga`;
+  const elTotal = document.getElementById("statTotal");
+  const elLive = document.getElementById("statLive");
+  const elFav = document.getElementById("statFav");
+  const elProfFav = document.getElementById("profileFavCount");
+
+  if (elTotal) elTotal.textContent = allMatches.length;
+  if (elLive) elLive.textContent = liveCount;
+  if (elFav) elFav.textContent = favoriteIds.length;
+  if (elProfFav) elProfFav.textContent = `${favoriteIds.length} Laga`;
+}
+
+// Pengaturan: Toggle Notifikasi Skor
+async function toggleNotificationSetting() {
+  playTapSound();
+  if (!appSettings.notifications) {
+    if ("Notification" in window && Notification.permission === "default") {
+      try {
+        await Notification.requestPermission();
+      } catch (e) {}
+    }
+    appSettings.notifications = true;
+    showToast("Notifikasi skor diaktifkan");
+  } else {
+    appSettings.notifications = false;
+    showToast("Notifikasi skor dimatikan");
+  }
+  saveSettings();
+  renderSettingsUI();
+}
+
+// Pengaturan: Filter Notifikasi (Semua vs Hanya Favorit)
+function toggleOnlyFavNotif() {
+  playTapSound();
+  appSettings.onlyFavNotif = !appSettings.onlyFavNotif;
+  saveSettings();
+  showToast(appSettings.onlyFavNotif ? "Notifikasi khusus laga Favorit" : "Notifikasi semua laga aktif");
+  renderSettingsUI();
+}
+
+// Pengaturan: Suara Tombol
+function toggleSoundSetting() {
+  appSettings.sound = !appSettings.sound;
+  saveSettings();
+  if (appSettings.sound) playTapSound();
+  showToast(appSettings.sound ? "Suara tombol aktif" : "Suara tombol bisu");
+  renderSettingsUI();
+}
+
+// Pengaturan: Interval Auto-Refresh Skor
+function cycleAutoRefreshInterval() {
+  playTapSound();
+  const options = [30, 60, 120, 0];
+  const idx = options.indexOf(appSettings.autoRefreshSec);
+  appSettings.autoRefreshSec = options[(idx + 1) % options.length];
+  saveSettings();
+  setupAutoRefresh();
+  renderSettingsUI();
+
+  const label = appSettings.autoRefreshSec === 0 ? "Auto-Refresh mati" : `Auto-Refresh setiap ${appSettings.autoRefreshSec} detik`;
+  showToast(label);
+}
+
+function setupAutoRefresh() {
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+  if (appSettings.autoRefreshSec > 0) {
+    autoRefreshTimer = setInterval(() => {
+      fetchMatches(false);
+    }, appSettings.autoRefreshSec * 1000);
+  }
+}
+
+// Uji Coba Notifikasi Skor
+function testScoreNotification() {
+  playTapSound();
+  if (!appSettings.notifications) {
+    showToast("Aktifkan Notifikasi dulu di Pengaturan");
+    return;
+  }
+  triggerScoreNotification("Info Skor halo+", "Notifikasi skor & gol siap digunakan");
+}
+
+// Sinkronkan UI Pengaturan
+function renderSettingsUI() {
+  const notifBtn = document.getElementById("notifToggleBtn");
+  const favNotifBtn = document.getElementById("favNotifToggleBtn");
+  const soundBtn = document.getElementById("soundToggleBtn");
+  const intervalBtn = document.getElementById("refreshIntervalBtn");
+
+  if (notifBtn) {
+    notifBtn.textContent = appSettings.notifications ? "Aktif" : "Mati";
+    notifBtn.classList.toggle("active", appSettings.notifications);
+  }
+  if (favNotifBtn) {
+    favNotifBtn.textContent = appSettings.onlyFavNotif ? "Hanya Favorit" : "Semua Laga";
+    favNotifBtn.classList.toggle("active", appSettings.onlyFavNotif);
+  }
+  if (soundBtn) {
+    soundBtn.textContent = appSettings.sound ? "Nyala" : "Mati";
+    soundBtn.classList.toggle("active", appSettings.sound);
+  }
+  if (intervalBtn) {
+    intervalBtn.textContent = appSettings.autoRefreshSec === 0 ? "Manual" : `${appSettings.autoRefreshSec} Detik`;
+  }
 }
 
 // Filter Data Berdasarkan Pill & Search
@@ -234,6 +416,7 @@ function renderAllViews() {
   renderLeagueList("scoreMatchesContainer", filtered, "Tidak ditemukan pertandingan yang sesuai.");
   renderLeagueList("favoritMatchesContainer", favFiltered, "Belum ada pertandingan favorit. Tekan ikon bintang (★) pada daftar skor.");
   updateDashboardStats();
+  renderSettingsUI();
 }
 
 function renderLeagueList(containerId, matchesList, emptyMessage) {
@@ -423,21 +606,28 @@ function closeMatchModal() {
 
 function renderSkeletons() {
   const html = `<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>`;
-  document.getElementById("homeMatchesContainer").innerHTML = html;
-  document.getElementById("scoreMatchesContainer").innerHTML = html;
+  const h = document.getElementById("homeMatchesContainer");
+  const s = document.getElementById("scoreMatchesContainer");
+  if (h) h.innerHTML = html;
+  if (s) s.innerHTML = html;
 }
 
 function renderEmptyError(msg) {
   const html = `<div class="empty-state">${msg}</div>`;
-  document.getElementById("homeMatchesContainer").innerHTML = html;
-  document.getElementById("scoreMatchesContainer").innerHTML = html;
+  const h = document.getElementById("homeMatchesContainer");
+  const s = document.getElementById("scoreMatchesContainer");
+  if (h) h.innerHTML = html;
+  if (s) s.innerHTML = html;
 }
 
 // Event Listeners
 document.addEventListener("DOMContentLoaded", () => {
+  runIntroMotion();
   initDateStrip();
+  renderSettingsUI();
   renderSkeletons();
   fetchMatches(false);
+  setupAutoRefresh();
 
   // Filter Pills
   document.querySelectorAll("#filterPills .glass-pill-btn[data-filter]").forEach((btn) => {
@@ -451,19 +641,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Refresh Button
-  document.getElementById("refreshBtn").addEventListener("click", () => {
-    playTapSound();
-    fetchMatches(true);
-  });
+  const refreshBtn = document.getElementById("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", () => {
+      playTapSound();
+      fetchMatches(true);
+    });
+  }
 
   // Search Input
-  document.getElementById("searchInput").addEventListener("input", (e) => {
-    currentSearch = e.target.value;
-    renderAllViews();
-  });
-
-  // Auto-refresh setiap 60 detik
-  setInterval(() => {
-    fetchMatches(false);
-  }, 60000);
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      renderAllViews();
+    });
+  }
 });
