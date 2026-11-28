@@ -1,1 +1,1000 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Halo+ Score | Live Football</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-green-top: #042f1e;
+      --bg-green-mid: #064e3b;
+      --bg-green-bot: #022c22;
+      --card-glass: rgba(255, 255, 255, 0.08);
+      --card-glass-hover: rgba(255, 255, 255, 0.13);
+      --card-border: rgba(255, 255, 255, 0.16);
+      --white-pill: rgba(255, 255, 255, 0.94);
+      --white-pill-glass: rgba(255, 255, 255, 0.16);
+      --accent-lime: #34d399;
+      --accent-live: #fb7185;
+      --text-main: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.68);
+      --text-dark: #022c22;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 15% 10%, #059669 0%, var(--bg-green-mid) 35%, var(--bg-green-top) 75%, var(--bg-green-bot) 100%);
+      color: var(--text-main);
+    }
+
+    /* Ambient Glow Blobs */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.45;
+      animation: floatOrb 9s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 240px;
+      height: 240px;
+      background: #10b981;
+      top: -60px;
+      left: -50px;
+    }
+    .orb-2 {
+      width: 260px;
+      height: 260px;
+      background: #047857;
+      bottom: 80px;
+      right: -70px;
+      animation-delay: 2s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(18px, 24px) scale(1.08); }
+    }
+
+    /* App Container */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 112px;
+    }
+
+    /* Sticky Top Header: Kiri "halo+" | Kanan "score" */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px 14px;
+      background: rgba(4, 47, 30, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #d1fae5 100%);
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: #ffffff;
+    }
+
+    .brand-title span {
+      color: var(--accent-lime);
+    }
+
+    .header-right-score {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(12px);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: lowercase;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .header-right-score:active {
+      transform: scale(0.95);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+      animation: pulseLive 1.4s infinite;
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.3); }
+    }
+
+    /* Search & Filter Section */
+    .controls-wrap {
+      padding: 14px 16px 6px;
+    }
+
+    .search-glass {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 10px 16px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 12px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .search-glass:focus-within {
+      border-color: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .search-glass input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .search-glass input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* White Glass Pill Buttons Row */
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .pill-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .glass-pill-btn {
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .glass-pill-btn.active {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-dark);
+      border-color: #ffffff;
+      box-shadow: 0 6px 18px rgba(255, 255, 255, 0.26);
+    }
+
+    /* White Solid/Glass Action Pill */
+    .white-action-pill {
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.88) 100%);
+      color: var(--text-dark);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 1px #ffffff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .white-action-pill:active {
+      transform: scale(0.95);
+    }
+
+    /* Date Strip */
+    .date-strip {
+      display: flex;
+      gap: 7px;
+      padding: 4px 16px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .date-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .date-chip {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .date-chip.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-dark);
+      font-weight: 800;
+      border-color: #ffffff;
+    }
+
+    /* Tab Views */
+    .tab-section {
+      display: none;
+      padding: 0 16px;
+      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Banner on Home */
+    .hero-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .hero-card h2 {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .hero-card p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .stats-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-mini-box {
+      background: rgba(2, 44, 34, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-mini-box strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .stat-mini-box span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* AiScore Style League Group & Match Rows */
+    .league-group {
+      background: var(--card-glass);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      animation: cardPop 0.35s ease backwards;
+    }
+
+    @keyframes cardPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .league-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .league-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .league-flag {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .league-titles {
+      min-width: 0;
+    }
+
+    .league-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .league-country {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .league-count-pill {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    /* Match Row (AiScore layout) */
+    .match-row {
+      display: grid;
+      grid-template-columns: 54px 1fr 44px 34px;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .match-row:last-child {
+      border-bottom: none;
+    }
+
+    .match-row:hover, .match-row:active {
+      background: var(--card-glass-hover);
+    }
+
+    .match-time-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      padding-right: 6px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .status-badge.live {
+      color: #6ee7b7;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-badge.finished {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .sub-time {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 2px;
+    }
+
+    .teams-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .team-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .team-logo {
+      width: 19px;
+      height: 19px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 50%;
+      padding: 1px;
+    }
+
+    .team-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-name.winner {
+      font-weight: 800;
+      color: #a7f3d0;
+    }
+
+    .scores-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+
+    .score-num {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      min-width: 18px;
+      text-align: right;
+    }
+
+    .score-num.live-score {
+      color: #6ee7b7;
+    }
+
+    .fav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .fav-btn:active {
+      transform: scale(0.86);
+    }
+
+    .fav-btn.saved {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: #ffffff;
+    }
+
+    /* Profile Card */
+    .profile-card {
+      background: var(--card-glass);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .avatar-ring {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffffff, #6ee7b7);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #064e3b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .profile-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* LIQUID GLASS BOTTOM NAVIGATION */
+    .liquid-nav-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 448px;
+      z-index: 60;
+    }
+
+    .liquid-nav {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      padding: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Sliding Liquid Glass Pill Indicator */
+    .liquid-indicator {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      width: calc((100% - 14px) / 4);
+      height: calc(100% - 14px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.88) 100%);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.22),
+        inset 0 1px 2px #ffffff;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.28s ease, transform 0.2s ease;
+    }
+
+    .nav-item:active {
+      transform: scale(0.92);
+    }
+
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .nav-item span {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .nav-item.active {
+      color: var(--text-dark);
+    }
+
+    .nav-item.active svg {
+      transform: translateY(-1px) scale(1.08);
+    }
+
+    /* Custom Centered Modal (Match Detail & Notifications) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 24, 18, 0.72);
+      backdrop-filter: blur(10px);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(165deg, rgba(6, 78, 59, 0.95) 0%, rgba(2, 44, 34, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      position: relative;
+      animation: modalScale 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalScale {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-dark);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast */
+    .toast-pill {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-dark);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Skeleton Loader */
+    .skeleton-card {
+      height: 118px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.06) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite;
+      margin-bottom: 12px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div id="toast" class="toast-pill"></div>
+
+  <div class="app-shell">
+    <!-- HEADER: Kiri halo+ | Kanan score -->
+    <header class="top-header">
+      <div class="brand-left" onclick="switchTab(0, 'home')">
+        <div class="brand-logo">H+</div>
+        <div class="brand-title">halo<span>+</span></div>
+      </div>
+
+      <button class="header-right-score" onclick="switchTab(1, 'score')" title="Buka Live Score">
+        <span class="live-dot"></span>
+        <span>score</span>
+      </button>
+    </header>
+
+    <!-- SEARCH & WHITE GLASS PILL FILTERS -->
+    <div class="controls-wrap">
+      <div class="search-glass">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Cari tim, liga, atau negara..." />
+      </div>
+
+      <div class="pill-row" id="filterPills">
+        <button class="glass-pill-btn active" data-filter="all">Semua</button>
+        <button class="glass-pill-btn" data-filter="live">Live Now</button>
+        <button class="glass-pill-btn" data-filter="finished">Selesai</button>
+        <button class="glass-pill-btn" data-filter="upcoming">Jadwal</button>
+        <button class="glass-pill-btn" id="refreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="date-strip" id="dateStrip"></div>
+
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="tab-section active">
+      <div class="hero-card">
+        <div class="hero-badge">
+          <span class="live-dot"></span> REAL-TIME API-FOOTBALL
+        </div>
+        <h2>Pantau Skor Bola Tercepat di Halo+ Score</h2>
+        <p>Update skor langsung, statistik pertandingan, dan jadwal liga top dunia dalam satu tampilan hijau modern.</p>
+
+        <div class="stats-mini-grid">
+          <div class="stat-mini-box">
+            <strong id="statTotal">0</strong>
+            <span>Total Laga</span>
+          </div>
+          <div class="stat-mini-box">
+            <strong id="statLive" style="color:#6ee7b7;">0</strong>
+            <span>Sedang Live</span>
+          </div>
+          <div class="stat-mini-box">
+            <strong id="statFav">0</strong>
+            <span>Favorit</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="white-action-pill" onclick="switchTab(1, 'score')">Lihat Semua Score</button>
+          <button class="glass-pill-btn" onclick="filterByLiveQuick()">Filter Live</button>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin: 14px 2px 10px;">
+        <span style="font-size:14px; font-weight:800;">Pertandingan Pilihan Hari Ini</span>
+        <span id="apiStatusLabel" style="font-size:11px; color:#6ee7b7; font-weight:700;">Menghubungkan...</span>
+      </div>
+
+      <div id="homeMatchesContainer"></div>
+    </section>
+
+    <!-- TAB 2: SCORE (AiScore Full Feed) -->
+    <section id="tab-score" class="tab-section">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin: 6px 2px 12px;">
+        <span style="font-size:15px; font-weight:800;">Live Score & Hasil Liga</span>
+        <button class="white-action-pill" style="padding:6px 13px; font-size:11.5px;" onclick="fetchMatches(true)">Sync API</button>
+      </div>
+      <div id="scoreMatchesContainer"></div>
+    </section>
+
+    <!-- TAB 3: FAVORIT -->
+    <section id="tab-favorit" class="tab-section">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin: 6px 2px 12px;">
+        <span style="font-size:15px; font-weight:800;">Pertandingan Favorit</span>
+        <button class="glass-pill-btn" style="padding:6px 12px; font-size:11.5px;" onclick="clearFavorites()">Hapus Semua</button>
+      </div>
+      <div id="favoritMatchesContainer"></div>
+    </section>
+
+    <!-- TAB 4: PROFILE -->
+    <section id="tab-profile" class="tab-section">
+      <div class="profile-card">
+        <div class="avatar-ring">
+          <div class="avatar-inner">R</div>
+        </div>
+        <h3 style="font-size:17px; font-weight:800;">Reza</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:3px;">Halo+ Football Member • Bandung</p>
+        <div style="margin-top:14px; display:flex; justify-content:center; gap:10px;">
+          <button class="white-action-pill" onclick="fetchMatches(true)">Perbarui Data API</button>
+        </div>
+      </div>
+
+      <div class="profile-list-item">
+        <span>Status Koneksi API</span>
+        <span id="profileApiState" style="color:#6ee7b7; font-weight:800;">Aktif</span>
+      </div>
+      <div class="profile-list-item">
+        <span>Laga Tersimpan di Favorit</span>
+        <span id="profileFavCount" style="font-weight:800;">0 Laga</span>
+      </div>
+      <div class="profile-list-item">
+        <span>Auto-Refresh Skor</span>
+        <span style="color:#a7f3d0;">Setiap 60 Detik</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- LIQUID GLASS BOTTOM NAVIGATION -->
+  <nav class="liquid-nav-wrap" aria-label="Navigasi Utama">
+    <div class="liquid-nav" id="liquidNav">
+      <div class="liquid-indicator" id="liquidIndicator"></div>
+
+      <button class="nav-item active" data-index="0" data-tab="home" onclick="switchTab(0, 'home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button class="nav-item" data-index="1" data-tab="score" onclick="switchTab(1, 'score')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7l2.8 2-1.1 3.3h-3.4L9.2 9 12 7z"/>
+        </svg>
+        <span>Score</span>
+      </button>
+
+      <button class="nav-item" data-index="2" data-tab="favorit" onclick="switchTab(2, 'favorit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        <span>Favorit</span>
+      </button>
+
+      <button class="nav-item" data-index="3" data-tab="profile" onclick="switchTab(3, 'profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Profile</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- CUSTOM CENTER MODAL (Detail Pertandingan) -->
+  <div id="matchModal" class="modal-backdrop" onclick="closeMatchModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeMatchModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Terhubung ke app.js -->
+  <script src="app.js"></script>
+</body>
+</html>
