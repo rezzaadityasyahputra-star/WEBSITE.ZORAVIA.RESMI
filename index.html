@@ -1,1000 +1,880 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Halo+ Score | Live Football</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Halo+ — Messenger & Komunitas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            haloBlue: '#1D4ED8',
+            haloBlueSoft: '#EFF6FF',
+            haloGreen: '#16A34A',
+            haloGreenDark: '#15803D',
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    :root {
-      --bg-green-top: #042f1e;
-      --bg-green-mid: #064e3b;
-      --bg-green-bot: #022c22;
-      --card-glass: rgba(255, 255, 255, 0.08);
-      --card-glass-hover: rgba(255, 255, 255, 0.13);
-      --card-border: rgba(255, 255, 255, 0.16);
-      --white-pill: rgba(255, 255, 255, 0.94);
-      --white-pill-glass: rgba(255, 255, 255, 0.16);
-      --accent-lime: #34d399;
-      --accent-live: #fb7185;
-      --text-main: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.68);
-      --text-dark: #022c22;
+    * { -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    html, body {
-      width: 100%;
-      min-height: 100vh;
-      overflow-x: hidden;
-      background: radial-gradient(circle at 15% 10%, #059669 0%, var(--bg-green-mid) 35%, var(--bg-green-top) 75%, var(--bg-green-bot) 100%);
-      color: var(--text-main);
-    }
-
-    /* Ambient Glow Blobs */
-    .ambient-orb {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(70px);
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.45;
-      animation: floatOrb 9s ease-in-out infinite alternate;
-    }
-    .orb-1 {
-      width: 240px;
-      height: 240px;
-      background: #10b981;
-      top: -60px;
-      left: -50px;
-    }
-    .orb-2 {
-      width: 260px;
-      height: 260px;
-      background: #047857;
-      bottom: 80px;
-      right: -70px;
-      animation-delay: 2s;
-    }
-
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(18px, 24px) scale(1.08); }
-    }
-
-    /* App Container */
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 480px;
-      margin: 0 auto;
-      min-height: 100vh;
-      padding-bottom: 112px;
-    }
-
-    /* Sticky Top Header: Kiri "halo+" | Kanan "score" */
-    .top-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 18px 14px;
-      background: rgba(4, 47, 30, 0.72);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      cursor: pointer;
-    }
-
-    .brand-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #ffffff 0%, #d1fae5 100%);
-      color: var(--text-dark);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 16px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-    }
-
-    .brand-title {
-      font-size: 21px;
-      font-weight: 800;
-      letter-spacing: -0.4px;
-      color: #ffffff;
-    }
-
-    .brand-title span {
-      color: var(--accent-lime);
-    }
-
-    .header-right-score {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      backdrop-filter: blur(12px);
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: lowercase;
-      letter-spacing: 0.4px;
-      color: #ffffff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-
-    .header-right-score:active {
-      transform: scale(0.95);
-    }
-
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 8px #34d399;
-      animation: pulseLive 1.4s infinite;
-    }
-
-    @keyframes pulseLive {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.3); }
-    }
-
-    /* Search & Filter Section */
-    .controls-wrap {
-      padding: 14px 16px 6px;
-    }
-
-    .search-glass {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 10px 16px;
-      backdrop-filter: blur(12px);
-      margin-bottom: 12px;
-      transition: border-color 0.25s ease, background 0.25s ease;
-    }
-
-    .search-glass:focus-within {
-      border-color: rgba(255, 255, 255, 0.55);
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    .search-glass input {
-      width: 100%;
-      border: none;
-      outline: none;
-      background: transparent;
-      color: #ffffff;
-      font-size: 13.5px;
-      font-weight: 500;
-    }
-
-    .search-glass input::placeholder {
-      color: rgba(255, 255, 255, 0.6);
-    }
-
-    /* White Glass Pill Buttons Row */
-    .pill-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      scrollbar-width: none;
-    }
-    .pill-row::-webkit-scrollbar {
-      display: none;
-    }
-
-    .glass-pill-btn {
-      flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #ffffff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .glass-pill-btn:active {
-      transform: scale(0.94);
-    }
-
-    .glass-pill-btn.active {
-      background: rgba(255, 255, 255, 0.95);
-      color: var(--text-dark);
-      border-color: #ffffff;
-      box-shadow: 0 6px 18px rgba(255, 255, 255, 0.26);
-    }
-
-    /* White Solid/Glass Action Pill */
-    .white-action-pill {
+    .liquid-glass-nav {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.85);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.88) 100%);
-      color: var(--text-dark);
-      padding: 9px 18px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 1px #ffffff;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 10px 30px -5px rgba(29, 78, 216, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.9);
     }
 
-    .white-action-pill:active {
-      transform: scale(0.95);
+    html.dark .liquid-glass-nav {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.08);
     }
 
-    /* Date Strip */
-    .date-strip {
+    .liquid-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 4);
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.16), rgba(56, 189, 248, 0.22));
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 2px 8px rgba(29, 78, 216, 0.12);
+      transition: transform 0.42s cubic-bezier(0.34, 1.36, 0.64, 1);
+      pointer-events: none;
+    }
+
+    html.dark .liquid-pill {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(14, 165, 233, 0.18));
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .ripple-btn {
+      position: relative;
+      overflow: hidden;
+      transform: translateZ(0);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .ripple-btn:active { transform: scale(0.965); }
+
+    .ripple-circle {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: rippleAnim 0.55s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.45);
+    }
+    .ripple-circle-subtle { background: rgba(29, 78, 216, 0.22); }
+    html.dark .ripple-circle-subtle { background: rgba(148, 163, 184, 0.25); }
+
+    @keyframes rippleAnim {
+      to { transform: scale(3.6); opacity: 0; }
+    }
+
+    .btn-green-primary {
+      background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+      box-shadow: 0 6px 16px -3px rgba(22, 163, 74, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .btn-green-primary:hover {
+      background: linear-gradient(135deg, #15803D 0%, #166534 100%);
+      box-shadow: 0 8px 20px -3px rgba(22, 163, 74, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    #pages-track {
       display: flex;
-      gap: 7px;
-      padding: 4px 16px 12px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      width: 400%;
+      height: 100%;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
-    .date-strip::-webkit-scrollbar {
-      display: none;
-    }
-
-    .date-chip {
+    .page-slide {
+      width: 25%;
+      height: 100%;
       flex-shrink: 0;
-      padding: 7px 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text-muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      overflow-y: auto;
+      padding-bottom: 96px;
     }
 
-    .date-chip.active {
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--text-dark);
-      font-weight: 800;
-      border-color: #ffffff;
+    .dropdown-menu {
+      transform-origin: top right;
+      transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .dropdown-hidden { opacity: 0; transform: scale(0.92) translateY(-6px); pointer-events: none; }
+    .dropdown-visible { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
 
-    /* Tab Views */
-    .tab-section {
-      display: none;
-      padding: 0 16px;
-      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
     }
-    .tab-section.active {
-      display: block;
-    }
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
 
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    .animate-enter { animation: fadeSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    /* Hero Banner on Home */
-    .hero-card {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 24px;
-      padding: 18px;
-      margin-bottom: 16px;
-      backdrop-filter: blur(16px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
-      position: relative;
-      overflow: hidden;
+    @keyframes shimmerSweep {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+    .shimmer-box {
+      background: linear-gradient(90deg, rgba(148,163,184,0.14) 25%, rgba(148,163,184,0.34) 50%, rgba(148,163,184,0.14) 75%);
+      background-size: 220% 100%;
+      animation: shimmerSweep 1.35s ease-in-out infinite;
+    }
+    html.dark .shimmer-box {
+      background: linear-gradient(90deg, rgba(51,65,85,0.35) 25%, rgba(100,116,139,0.45) 50%, rgba(51,65,85,0.35) 75%);
+      background-size: 220% 100%;
+      animation: shimmerSweep 1.35s ease-in-out infinite;
     }
 
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 10px;
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.08ms !important;
     }
 
-    .hero-card h2 {
-      font-size: 18px;
-      font-weight: 800;
-      line-height: 1.3;
-      margin-bottom: 6px;
-    }
+    .check-unread { color: #94A3B8; }
+    html.dark .check-unread { color: #64748B; }
+    .check-read { color: #38BDF8; font-weight: 800; }
 
-    .hero-card p {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      line-height: 1.45;
-      margin-bottom: 14px;
-    }
+    .modal-backdrop { transition: opacity 0.24s ease; }
+    .modal-card { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease; }
 
-    .stats-mini-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .stat-mini-box {
-      background: rgba(2, 44, 34, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 10px 8px;
-      text-align: center;
-    }
-
-    .stat-mini-box strong {
-      display: block;
-      font-size: 16px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .stat-mini-box span {
-      font-size: 10.5px;
-      color: var(--text-muted);
-    }
-
-    /* AiScore Style League Group & Match Rows */
-    .league-group {
-      background: var(--card-glass);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      margin-bottom: 14px;
-      overflow: hidden;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-      animation: cardPop 0.35s ease backwards;
-    }
-
-    @keyframes cardPop {
-      from { opacity: 0; transform: translateY(10px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .league-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 14px;
-      background: rgba(255, 255, 255, 0.07);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .league-info {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .league-flag {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: rgba(255, 255, 255, 0.2);
-      flex-shrink: 0;
-    }
-
-    .league-titles {
-      min-width: 0;
-    }
-
-    .league-name {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .league-country {
-      font-size: 10.5px;
-      color: var(--text-muted);
-    }
-
-    .league-count-pill {
-      background: rgba(255, 255, 255, 0.16);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 700;
-    }
-
-    /* Match Row (AiScore layout) */
-    .match-row {
-      display: grid;
-      grid-template-columns: 54px 1fr 44px 34px;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      cursor: pointer;
-      transition: background 0.2s ease;
-    }
-
-    .match-row:last-child {
-      border-bottom: none;
-    }
-
-    .match-row:hover, .match-row:active {
-      background: var(--card-glass-hover);
-    }
-
-    .match-time-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
-      padding-right: 6px;
-    }
-
-    .status-badge {
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--text-muted);
-    }
-
-    .status-badge.live {
-      color: #6ee7b7;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .status-badge.finished {
-      color: rgba(255, 255, 255, 0.55);
-    }
-
-    .sub-time {
-      font-size: 10px;
-      color: rgba(255, 255, 255, 0.5);
-      margin-top: 2px;
-    }
-
-    .teams-col {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      min-width: 0;
-    }
-
-    .team-line {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .team-logo {
-      width: 19px;
-      height: 19px;
-      object-fit: contain;
-      flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 50%;
-      padding: 1px;
-    }
-
-    .team-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .team-name.winner {
-      font-weight: 800;
-      color: #a7f3d0;
-    }
-
-    .scores-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 7px;
-    }
-
-    .score-num {
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
-      min-width: 18px;
-      text-align: right;
-    }
-
-    .score-num.live-score {
-      color: #6ee7b7;
-    }
-
-    .fav-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-
-    .fav-btn:active {
-      transform: scale(0.86);
-    }
-
-    .fav-btn.saved {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: #ffffff;
-    }
-
-    /* Profile Card */
-    .profile-card {
-      background: var(--card-glass);
-      border: 1px solid var(--card-border);
-      border-radius: 24px;
-      padding: 20px;
-      backdrop-filter: blur(16px);
-      text-align: center;
-      margin-bottom: 14px;
-    }
-
-    .avatar-ring {
-      width: 74px;
-      height: 74px;
-      margin: 0 auto 12px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ffffff, #6ee7b7);
-      padding: 3px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .avatar-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #064e3b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .profile-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 13px 16px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    /* LIQUID GLASS BOTTOM NAVIGATION */
-    .liquid-nav-wrap {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 28px);
-      max-width: 448px;
-      z-index: 60;
-    }
-
-    .liquid-nav {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      align-items: center;
-      padding: 7px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.35),
-        inset 0 1px 1px rgba(255, 255, 255, 0.45),
-        inset 0 -2px 6px rgba(0, 0, 0, 0.15);
-    }
-
-    /* Sliding Liquid Glass Pill Indicator */
-    .liquid-indicator {
-      position: absolute;
-      top: 7px;
-      left: 7px;
-      width: calc((100% - 14px) / 4);
-      height: calc(100% - 14px);
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.88) 100%);
-      box-shadow:
-        0 6px 18px rgba(0, 0, 0, 0.22),
-        inset 0 1px 2px #ffffff;
-      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    .nav-item {
-      position: relative;
-      z-index: 2;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.85);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 8px 4px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: color 0.28s ease, transform 0.2s ease;
-    }
-
-    .nav-item:active {
-      transform: scale(0.92);
-    }
-
-    .nav-item svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .nav-item span {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-
-    .nav-item.active {
-      color: var(--text-dark);
-    }
-
-    .nav-item.active svg {
-      transform: translateY(-1px) scale(1.08);
-    }
-
-    /* Custom Centered Modal (Match Detail & Notifications) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 24, 18, 0.72);
-      backdrop-filter: blur(10px);
-      z-index: 90;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      animation: fadeIn 0.22s ease;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .modal-box {
-      width: 100%;
-      max-width: 420px;
-      background: linear-gradient(165deg, rgba(6, 78, 59, 0.95) 0%, rgba(2, 44, 34, 0.98) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.26);
-      border-radius: 26px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-      position: relative;
-      animation: modalScale 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes modalScale {
-      from { opacity: 0; transform: scale(0.92); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--text-dark);
-      font-weight: 800;
-      font-size: 15px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Toast */
-    .toast-pill {
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-20px);
-      background: rgba(255, 255, 255, 0.95);
-      color: var(--text-dark);
-      padding: 9px 18px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 800;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .toast-pill.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Skeleton Loader */
-    .skeleton-card {
-      height: 118px;
-      border-radius: 20px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.06) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.3s infinite;
-      margin-bottom: 12px;
-    }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 20px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 22px;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body>
-  <div class="ambient-orb orb-1"></div>
-  <div class="ambient-orb orb-2"></div>
 
-  <div id="toast" class="toast-pill"></div>
+<body class="bg-slate-200/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
 
-  <div class="app-shell">
-    <!-- HEADER: Kiri halo+ | Kanan score -->
-    <header class="top-header">
-      <div class="brand-left" onclick="switchTab(0, 'home')">
-        <div class="brand-logo">H+</div>
-        <div class="brand-title">halo<span>+</span></div>
+  <div id="app-shell" class="relative mx-auto w-full max-w-[450px] h-[100dvh] bg-white dark:bg-slate-900 shadow-2xl shadow-slate-900/15 flex flex-col overflow-hidden border-x border-slate-200/70 dark:border-slate-800/80">
+
+    <!-- ================= OVERLAY ONBOARDING (INTRO + AUTH + PROFIL + LOADING 7 DETIK) ================= -->
+    <div id="onboarding-overlay" class="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[450px] z-50 bg-white dark:bg-slate-900 flex flex-col justify-between p-6 transition-opacity duration-500 overflow-y-auto">
+
+      <!-- STEP 0: INTRO BAHASA & PERSETUJUAN -->
+      <div id="step-intro" class="flex-1 flex flex-col justify-between py-2 animate-enter">
+        <div class="flex justify-center pt-1 relative">
+          <button id="intro-lang-btn" type="button" onclick="toggleIntroLangMenu(event)"
+            class="ripple-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[12.5px] font-semibold transition-colors">
+            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <span id="intro-lang-label">Bahasa Indonesia</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="intro-lang-menu" class="hidden absolute top-12 left-1/2 -translate-x-1/2 w-52 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700 py-1.5 z-30">
+            <button type="button" onclick="selectIntroLanguage('id')" class="w-full px-3.5 py-2 text-left text-[12.5px] font-medium hover:bg-blue-50 dark:hover:bg-slate-700/70 flex items-center justify-between text-slate-800 dark:text-slate-100">
+              <span>Bahasa Indonesia</span>
+              <span id="lang-check-id" class="text-emerald-600 font-bold">✓</span>
+            </button>
+            <button type="button" onclick="selectIntroLanguage('ms')" class="w-full px-3.5 py-2 text-left text-[12.5px] font-medium hover:bg-blue-50 dark:hover:bg-slate-700/70 flex items-center justify-between text-slate-800 dark:text-slate-100">
+              <span>Bahasa Malaysia</span>
+              <span id="lang-check-ms" class="text-emerald-600 font-bold hidden">✓</span>
+            </button>
+            <button type="button" onclick="selectIntroLanguage('en')" class="w-full px-3.5 py-2 text-left text-[12.5px] font-medium hover:bg-blue-50 dark:hover:bg-slate-700/70 flex items-center justify-between text-slate-800 dark:text-slate-100">
+              <span>English</span>
+              <span id="lang-check-en" class="text-emerald-600 font-bold hidden">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center my-auto py-6">
+          <div class="relative w-52 h-52 flex items-center justify-center">
+            <div class="w-40 h-40 rounded-full bg-emerald-500/15 dark:bg-emerald-500/10 flex items-center justify-center animate-float">
+              <div class="w-28 h-28 rounded-3xl bg-gradient-to-br from-emerald-500 to-green-600 shadow-xl shadow-emerald-500/30 flex items-center justify-center text-white">
+                <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  <path d="M8 10h8"/>
+                  <path d="M8 14h5"/>
+                </svg>
+              </div>
+            </div>
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-400/80 absolute top-6 left-9"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400/80 absolute top-12 right-8"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500/70 absolute bottom-9 left-11"></span>
+            <span class="w-2 h-2 rounded-full bg-amber-400/90 absolute bottom-12 right-10"></span>
+          </div>
+        </div>
+
+        <div class="space-y-4 pb-1">
+          <h1 id="intro-welcome-title" class="font-display font-bold text-[24px] text-center text-slate-900 dark:text-white tracking-tight">
+            Selamat datang di Halo+
+          </h1>
+
+          <p id="intro-legal-text" class="text-[12px] leading-relaxed text-center text-slate-500 dark:text-slate-400 px-1">
+            Silakan baca <button type="button" onclick="openIntroLegalModal('privacy')" class="font-semibold text-blue-600 dark:text-sky-400 hover:underline">Kebijakan Privasi</button> kami. Ketuk <span class="font-semibold text-slate-700 dark:text-slate-200">"Setuju dan lanjutkan"</span> untuk menerima <button type="button" onclick="openIntroLegalModal('terms')" class="font-semibold text-blue-600 dark:text-sky-400 hover:underline">Ketentuan Layanan</button> kami.
+          </p>
+
+          <button id="intro-agree-btn" type="button" onclick="showAuthStep(false)"
+            class="ripple-btn w-full py-3.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-display font-bold text-[14.5px] shadow-lg shadow-emerald-600/30 transition-all">
+            Setuju dan lanjutkan
+          </button>
+        </div>
       </div>
 
-      <button class="header-right-score" onclick="switchTab(1, 'score')" title="Buka Live Score">
-        <span class="live-dot"></span>
-        <span>score</span>
-      </button>
+      <!-- STEP 1: LOGIN / BUAT AKUN (SUPABASE AUTH SEDERHANA: NAMA + PASSWORD) -->
+      <div id="step-auth" class="hidden flex-1 flex flex-col justify-center space-y-5 animate-enter">
+        <div class="text-center">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 flex items-center justify-center text-white font-display font-extrabold text-2xl shadow-lg shadow-blue-600/30 mb-3">
+            H+
+          </div>
+          <h1 id="auth-heading" class="font-display font-extrabold text-2xl text-slate-900 dark:text-white">Masuk ke Halo+</h1>
+          <p id="auth-subheading" class="text-[13px] text-slate-500 dark:text-slate-400 mt-1">Gunakan nama dan password akunmu</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <button id="tab-login-mode" type="button" onclick="setAuthMode('login')"
+            class="py-2 rounded-xl text-[13px] font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-sky-400 shadow-sm transition-all">
+            Login Akun
+          </button>
+          <button id="tab-register-mode" type="button" onclick="setAuthMode('register')"
+            class="py-2 rounded-xl text-[13px] font-semibold text-slate-500 dark:text-slate-400 transition-all">
+            Buat Akun
+          </button>
+        </div>
+
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-[12px] font-semibold mb-1 text-slate-700 dark:text-slate-300">Nama Akun</label>
+            <input id="login-name" type="text" required placeholder="Contoh: Raka Pratama"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold mb-1 text-slate-700 dark:text-slate-300">Password</label>
+            <input id="login-password" type="password" required placeholder="Masukkan password"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <p id="auth-error-msg" class="hidden text-[12px] font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-3 py-2 rounded-xl"></p>
+          <button type="submit" class="ripple-btn btn-green-primary w-full py-3 rounded-2xl text-white font-display font-bold text-[14px]">
+            Masuk Sekarang
+          </button>
+        </form>
+
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-[12px] font-semibold mb-1 text-slate-700 dark:text-slate-300">Nama Akun Baru</label>
+            <input id="reg-name" type="text" required placeholder="Contoh: Nisa Amelia"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold mb-1 text-slate-700 dark:text-slate-300">Password</label>
+            <input id="reg-password" type="password" required minlength="4" placeholder="Buat password (min. 4 karakter)"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold mb-1 text-slate-700 dark:text-slate-300">Konfirmasi Password</label>
+            <input id="reg-confirm-password" type="password" required minlength="4" placeholder="Ulangi password"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <p id="reg-error-msg" class="hidden text-[12px] font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-3 py-2 rounded-xl"></p>
+          <button type="submit" class="ripple-btn btn-green-primary w-full py-3 rounded-2xl text-white font-display font-bold text-[14px]">
+            Daftar & Lanjutkan
+          </button>
+        </form>
+
+        <button id="cancel-slot2-login-btn" type="button" onclick="cancelSlot2Login()"
+          class="hidden w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[12.5px] font-semibold">
+          Kembali ke Profile
+        </button>
+      </div>
+
+      <!-- STEP 2: ATUR FOTO PROFIL & NAMA -->
+      <div id="step-profile-setup" class="hidden flex-1 flex flex-col justify-center space-y-6 animate-enter">
+        <div class="text-center">
+          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-sky-400 mb-2">
+            Langkah Profil
+          </span>
+          <h2 class="font-display font-extrabold text-2xl text-slate-900 dark:text-white">Atur Profil Halo+</h2>
+          <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1">Pilih foto dari galeri dan pastikan nama tampilanmu</p>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <label class="relative cursor-pointer group">
+            <input id="setup-avatar-input" type="file" accept="image/*" class="hidden" onchange="handleSetupAvatarChange(event)" />
+            <div id="setup-avatar-preview-wrap" class="w-24 h-24 rounded-full bg-gradient-to-tr from-blue-600 to-sky-400 p-[3px] shadow-lg shadow-blue-600/25">
+              <div class="w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+                <img id="setup-avatar-preview" src="" alt="Preview" class="w-full h-full object-cover hidden" />
+                <span id="setup-avatar-initials" class="font-display font-extrabold text-2xl text-blue-600 dark:text-sky-400">H+</span>
+              </div>
+            </div>
+            <span class="ripple-btn mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-sky-400 text-[12px] font-semibold">
+              📷 Pilih Foto dari Galeri
+            </span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-[12px] font-semibold mb-1.5 text-slate-700 dark:text-slate-300">Nama Tampilan</label>
+          <input id="setup-display-name" type="text" required placeholder="Nama kamu di Halo+"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[14px] font-medium text-slate-900 dark:text-white focus:outline-none focus:border-blue-600" />
+        </div>
+
+        <button type="button" onclick="completeStep2ToStep3()" class="ripple-btn btn-green-primary w-full py-3.5 rounded-2xl text-white font-display font-bold text-[14.5px]">
+          Lanjutkan ke Halo+
+        </button>
+      </div>
+
+      <!-- STEP 3: LOADING 7 DETIK (NEW LOGIN) -->
+      <div id="step-loading" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-6 animate-enter">
+        <div class="animate-float w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-display font-extrabold text-3xl shadow-xl shadow-blue-600/25">
+          H+
+        </div>
+        <div class="space-y-1.5">
+          <h2 class="font-display font-extrabold text-xl text-slate-900 dark:text-white">Menyiapkan Halo+</h2>
+          <p id="loading-status-text" class="text-[13px] text-slate-500 dark:text-slate-400">Menghubungkan ke Supabase real-time...</p>
+        </div>
+        <div class="w-full max-w-[280px] space-y-2">
+          <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="loading-progress-bar" class="h-full rounded-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <p id="loading-percent-label" class="text-[11.5px] font-semibold text-blue-600 dark:text-sky-400">0%</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= HEADER ATAS ================= -->
+    <header class="shrink-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <a href="#top" onclick="switchTab(0); return false;" class="flex items-center gap-1.5 select-none group">
+          <span class="font-display font-extrabold text-[23px] tracking-tight text-blue-700 dark:text-sky-400 group-hover:opacity-90 transition-opacity">
+            Halo<span class="text-emerald-600 dark:text-emerald-400">+</span>
+          </span>
+        </a>
+
+        <div class="flex items-center gap-1.5 relative">
+          <button id="theme-toggle-btn" type="button" aria-label="Ganti Tema Terang atau Gelap"
+            class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition-colors">
+            <svg id="icon-sun" class="w-[18px] h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/>
+              <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+              <path d="M2 12h2"/><path d="M20 12h2"/>
+              <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+            <svg id="icon-moon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+
+          <button id="menu-dots-btn" type="button" aria-label="Menu"
+            class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+            </svg>
+          </button>
+
+          <div id="menu-dropdown" class="dropdown-menu dropdown-hidden absolute right-0 top-11 w-52 rounded-2xl bg-white dark:bg-slate-800 shadow-xl shadow-slate-900/15 dark:shadow-black/50 border border-slate-100 dark:border-slate-700/80 py-1.5 z-40">
+            <button type="button" onclick="closeDropdown(); openNewGroupModal();"
+              class="w-full text-left px-3.5 py-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50/80 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition-colors">
+              <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+              <span>Grup Baru</span>
+            </button>
+            <button type="button" onclick="closeDropdown(); openNewChatModal();"
+              class="w-full text-left px-3.5 py-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50/80 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition-colors">
+              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span>Chat Baru</span>
+            </button>
+            <button type="button" onclick="closeDropdown(); openContactsModal();"
+              class="w-full text-left px-3.5 py-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-50/80 dark:hover:bg-slate-700/70 flex items-center gap-2.5 transition-colors">
+              <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+              <span>Kontak</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-2.5 relative">
+        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400 dark:text-slate-500">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </span>
+        <input id="global-search-input" type="text" placeholder="Cari..." autocomplete="off"
+          class="w-full pl-9 pr-8 py-2 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 text-[13.5px] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 border border-transparent focus:border-blue-500/50 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition-all" />
+        <button id="clear-search-btn" type="button" onclick="clearSearch()" aria-label="Hapus pencarian"
+          class="hidden absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <!-- SEARCH & WHITE GLASS PILL FILTERS -->
-    <div class="controls-wrap">
-      <div class="search-glass">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="searchInput" placeholder="Cari tim, liga, atau negara..." />
+    <!-- ================= KONTEN UTAMA (4 HALAMAN GESER) ================= -->
+    <main id="top" class="flex-1 relative overflow-hidden">
+      <div id="pages-track">
+
+        <!-- HALAMAN 1: CHAT -->
+        <section id="page-chat" class="page-slide px-4 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-[13px] font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">Daftar Chatan</h2>
+              <span id="chat-count-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-sky-300">0</span>
+            </div>
+            <button type="button" onclick="openContactsModal()"
+              class="text-[12px] font-semibold text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1">
+              <span>Lihat Kontak</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <div id="chat-skeleton-loader" class="hidden space-y-2.5 py-1">
+            <div class="flex items-center justify-between px-1">
+              <span id="chat-skeleton-label" class="text-[11.5px] font-semibold text-blue-600 dark:text-sky-400">Memuat pesan...</span>
+              <span id="chat-skeleton-timer" class="text-[11px] font-bold text-slate-400">3d</span>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+              <div class="w-11 h-11 rounded-full shimmer-box shrink-0"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3.5 w-2/5 rounded-full shimmer-box"></div>
+                <div class="h-2.5 w-4/5 rounded-full shimmer-box"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+              <div class="w-11 h-11 rounded-full shimmer-box shrink-0"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3.5 w-1/2 rounded-full shimmer-box"></div>
+                <div class="h-2.5 w-3/4 rounded-full shimmer-box"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+              <div class="w-11 h-11 rounded-full shimmer-box shrink-0"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3.5 w-1/3 rounded-full shimmer-box"></div>
+                <div class="h-2.5 w-2/3 rounded-full shimmer-box"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="empty-chat-state" class="animate-enter flex flex-col items-center justify-center text-center py-10 px-4 rounded-3xl bg-gradient-to-b from-blue-50/70 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-800/20 border border-blue-100/80 dark:border-slate-800 mt-2">
+            <div class="animate-float w-24 h-24 rounded-3xl bg-white dark:bg-slate-800 shadow-lg shadow-blue-500/10 flex items-center justify-center mb-4 border border-blue-100 dark:border-slate-700">
+              <svg class="w-12 h-12 text-blue-600 dark:text-sky-400" viewBox="0 0 64 64" fill="none">
+                <rect x="8" y="14" width="36" height="26" rx="8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M16 40L11 47L23 40" fill="currentColor" fill-opacity="0.14"/>
+                <path d="M16 40L11 47L23 40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="24" y="26" width="32" height="22" rx="7" fill="#16A34A" fill-opacity="0.18" stroke="#16A34A" stroke-width="2.5"/>
+                <circle cx="34" cy="37" r="2" fill="#16A34A"/>
+                <circle cx="40" cy="37" r="2" fill="#16A34A"/>
+                <circle cx="46" cy="37" r="2" fill="#16A34A"/>
+              </svg>
+            </div>
+
+            <h3 class="font-display font-bold text-[17px] text-slate-800 dark:text-white">Belum ada chatan (0)</h3>
+            <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1 max-w-[260px] leading-relaxed">
+              Mulai chat real-time dengan pengguna Halo+ atau baca semua kontak yang tersedia.
+            </p>
+
+            <div class="mt-5 flex flex-col sm:flex-row items-center gap-2.5 w-full max-w-[270px]">
+              <button type="button" onclick="openNewChatModal()"
+                class="ripple-btn btn-green-primary w-full py-2.5 px-4 rounded-2xl text-white font-semibold text-[13.5px] flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  <line x1="12" y1="8" x2="12" y2="14"/>
+                  <line x1="9" y1="11" x2="15" y2="11"/>
+                </svg>
+                <span>Mulai Chat Baru</span>
+              </button>
+
+              <button type="button" onclick="openContactsModal()"
+                class="ripple-btn w-full py-2.5 px-4 rounded-2xl bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-700 dark:text-sky-400 font-semibold text-[13px] transition-colors">
+                Baca Semua Kontak
+              </button>
+            </div>
+          </div>
+
+          <div id="chat-list-container" class="space-y-2 hidden"></div>
+        </section>
+
+        <!-- HALAMAN 2: STATUS -->
+        <section id="page-status" class="page-slide px-4 pt-3">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[13px] font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">Status Semua Pengguna</h2>
+            <span class="text-[11.5px] text-emerald-600 dark:text-emerald-400 font-semibold">● Realtime</span>
+          </div>
+
+          <div onclick="openNewStatusModal()"
+            class="ripple-btn cursor-pointer flex items-center gap-3 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-700/70 transition-all">
+            <div class="relative shrink-0">
+              <div id="status-my-avatar" class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-sky-400 flex items-center justify-center text-white font-bold text-base shadow-sm overflow-hidden">
+                HP
+              </div>
+              <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-600 border-2 border-white dark:border-slate-900 text-white flex items-center justify-center shadow">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h3 class="font-semibold text-[14.5px] text-slate-900 dark:text-white truncate">Buat Status Baru</h3>
+              <p id="my-status-subtitle" class="text-[12.5px] text-slate-500 dark:text-slate-400 truncate">Bagikan teks, foto, atau video ke semua pengguna</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11.5px] font-semibold shadow-sm shadow-emerald-600/30">
+              + Status
+            </span>
+          </div>
+
+          <div class="mt-4">
+            <p class="text-[11.5px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Kiriman Status Pengguna</p>
+            <div id="status-list" class="space-y-2">
+              <p class="text-[12.5px] text-slate-400 dark:text-slate-500 text-center py-6">Memuat status dari Supabase...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- HALAMAN 3: GRUP -->
+        <section id="page-grup" class="page-slide px-4 pt-3">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-[13px] font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">Grup & Komunitas</h2>
+              <span id="group-count-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-sky-300">1</span>
+            </div>
+            <button type="button" onclick="openNewGroupModal()"
+              class="ripple-btn btn-green-primary px-3 py-1.5 rounded-xl text-white text-[12px] font-semibold flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span>Buat Grup Baru</span>
+            </button>
+          </div>
+
+          <div id="group-list" class="space-y-2.5">
+            <div onclick="openGroupChatRoom('Komunitas Halo+ ID')"
+              class="ripple-btn cursor-pointer p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 hover:bg-blue-50/70 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-700/70 transition-all">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-[14.5px] text-slate-900 dark:text-white truncate">Komunitas Halo+ ID</h3>
+                    <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">Publik</span>
+                  </div>
+                  <p class="text-[12.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">Ketuk untuk masuk ke ruang obrolan grup</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HALAMAN 4: PROFILE (PROFILES HALO+) -->
+        <section id="page-profile" class="page-slide px-4 pt-3">
+          <div class="halo-profile-card rounded-3xl bg-gradient-to-b from-blue-50/90 via-white to-slate-50/90 dark:from-slate-800/85 dark:via-slate-900 dark:to-slate-900/95 border border-blue-100/90 dark:border-slate-700/80 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-extrabold text-[15px] tracking-wide uppercase text-slate-900 dark:text-white">
+                PROFILES HALO+
+              </h2>
+              <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-300">
+                Halo+
+              </span>
+            </div>
+
+            <input id="profile-gallery-input" type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarChange(event)" />
+
+            <div class="flex items-center gap-3.5">
+              <button type="button" onclick="document.getElementById('profile-gallery-input').click()" title="Ganti PP dari Galeri"
+                class="halo-bubble-btn ripple-btn relative w-20 h-20 rounded-full bg-gradient-to-br from-blue-600 via-sky-500 to-emerald-500 p-[3px] shadow-lg shadow-blue-500/25 shrink-0">
+                <div id="profile-avatar-initials" class="w-full h-full rounded-full bg-blue-600 text-white font-display font-extrabold text-lg flex items-center justify-center overflow-hidden">
+                  HP
+                </div>
+                <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-slate-900/85 dark:bg-white text-white dark:text-slate-900 text-[9.5px] font-bold whitespace-nowrap shadow">
+                  PP HALO
+                </span>
+              </button>
+
+              <div class="flex-1 min-w-0 space-y-2">
+                <button type="button" onclick="openEditProfileModal()"
+                  class="halo-pill-btn ripple-btn w-full px-3.5 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-md shadow-emerald-500/20 flex items-center justify-between gap-2 text-left">
+                  <span id="profile-display-name" class="font-display font-bold text-[13.5px] truncate">NAMA</span>
+                  <span class="text-[10.5px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">Edit</span>
+                </button>
+
+                <button type="button" onclick="openEditProfileModal()"
+                  class="halo-pill-btn ripple-btn w-full px-3.5 py-2 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white shadow-md shadow-blue-500/20 flex items-center justify-between gap-2 text-left">
+                  <span id="profile-display-bio" class="text-[12px] font-medium truncate">BIO/DESK</span>
+                  <span class="text-[10.5px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">Bio</span>
+                </button>
+              </div>
+            </div>
+
+            <p id="profile-display-username" class="text-[11px] font-semibold text-blue-600 dark:text-sky-400 mt-2.5 truncate">
+              @haloplus • Ketuk PP untuk galeri
+            </p>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-slate-800">
+              <p class="text-center font-display font-extrabold text-[12.5px] tracking-wider uppercase text-slate-800 dark:text-slate-100 mb-3">
+                FITUR HALO
+              </p>
+
+              <div class="grid grid-cols-3 gap-2.5 justify-items-center">
+                <button id="feat-btn-1" type="button" onclick="toggleAnimations()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/25 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">1</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                  </svg>
+                  <span id="feat-1-label" class="text-[10px] font-bold leading-tight">Animasi</span>
+                </button>
+
+                <button id="feat-btn-2" type="button" onclick="toggleTheme()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-md shadow-indigo-500/25 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">2</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                  </svg>
+                  <span id="feat-2-label" class="text-[10px] font-bold leading-tight">Light/Dark</span>
+                </button>
+
+                <button id="feat-btn-3" type="button" onclick="openContactsModal()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">3</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                  </svg>
+                  <span class="text-[10px] font-bold leading-tight">Kontak (<span id="total-contacts-label">0</span>)</span>
+                </button>
+
+                <button id="feat-btn-4" type="button" onclick="openNewGroupModal()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-sky-500/25 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">4</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M8 12h8M12 8v8"/>
+                  </svg>
+                  <span class="text-[10px] font-bold leading-tight">Grup</span>
+                </button>
+
+                <button id="feat-btn-5" type="button" onclick="openNewChatModal()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md shadow-teal-500/25 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">5</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  <span class="text-[10px] font-bold leading-tight">Chat</span>
+                </button>
+
+                <button id="feat-btn-6" type="button" onclick="confirmLogoutAccount()"
+                  class="halo-bubble-btn ripple-btn w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-md shadow-rose-500/30 flex flex-col items-center justify-center gap-1 p-1">
+                  <span class="text-[10px] font-extrabold opacity-85 leading-none">6</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                  </svg>
+                  <span class="text-[10px] font-bold leading-tight">Keluar</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-2 gap-2.5">
+              <div id="account-slot-1" onclick="switchToAccountSlot(1)"
+                class="halo-pill-btn cursor-pointer min-h-[104px] p-3 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/25 flex flex-col justify-between transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/20 text-white">SLOT AKUN 1</span>
+                </div>
+                <div class="flex items-center gap-2 mt-2">
+                  <div id="slot1-avatar" class="w-8 h-8 rounded-full bg-white/25 text-white text-[11px] font-bold flex items-center justify-center shrink-0 overflow-hidden">HP</div>
+                  <div class="min-w-0">
+                    <p id="slot1-name" class="text-[12.5px] font-extrabold text-white truncate">Akun Baru</p>
+                    <p id="slot1-sub" class="text-[10.5px] text-blue-100 truncate">Sedang aktif</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="account-slot-2" onclick="handleSlot2Click()"
+                class="halo-pill-btn cursor-pointer min-h-[104px] p-3 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex flex-col justify-between transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span id="slot2-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/20 text-white">SLOT AKUN 2</span>
+                </div>
+                <div class="flex items-center gap-2 mt-2">
+                  <div id="slot2-avatar" class="w-8 h-8 rounded-full bg-white/25 text-white text-[12px] font-extrabold flex items-center justify-center shrink-0 overflow-hidden">+</div>
+                  <div class="min-w-0">
+                    <p id="slot2-name" class="text-[12.5px] font-extrabold text-white truncate">Slot Kosong</p>
+                    <p id="slot2-sub" class="text-[10.5px] text-emerald-100 truncate">Bikin / ganti akun</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ================= ROOM CHAT FULL ================= -->
+    <div id="chat-room-view" class="hidden fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[450px] z-40 bg-white dark:bg-slate-900 flex flex-col border-x border-slate-200/70 dark:border-slate-800/80">
+      <div class="shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="closeChatRoom()" aria-label="Kembali"
+            class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+
+          <div id="room-contact-avatar" class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+            KK
+          </div>
+
+          <div class="min-w-0">
+            <h3 id="room-contact-name" class="font-display font-bold text-[15px] text-slate-900 dark:text-white truncate">Nama Kontak</h3>
+            <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">● Supabase Realtime Aktif</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="showRoomInfoModal()" aria-label="Info Kontak Atas"
+            class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-sky-400">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div class="pill-row" id="filterPills">
-        <button class="glass-pill-btn active" data-filter="all">Semua</button>
-        <button class="glass-pill-btn" data-filter="live">Live Now</button>
-        <button class="glass-pill-btn" data-filter="finished">Selesai</button>
-        <button class="glass-pill-btn" data-filter="upcoming">Jadwal</button>
-        <button class="glass-pill-btn" id="refreshBtn">↻ Refresh</button>
+      <div id="room-messages-container" class="flex-1 overflow-y-auto px-3.5 py-4 pb-6 space-y-2.5 bg-slate-50/70 dark:bg-slate-950/50">
+        <p class="text-center text-[11.5px] text-slate-400 py-4">Belum ada pesan. Kirim teks, foto, atau video!</p>
+      </div>
+
+      <div id="room-media-preview-bar" class="hidden shrink-0 px-3.5 py-2 bg-blue-50/90 dark:bg-slate-800 border-t border-blue-100 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div id="room-media-preview-content" class="flex items-center gap-2 min-w-0"></div>
+        <button type="button" onclick="clearRoomMediaAttachment()" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 text-[11.5px] font-bold shrink-0">
+          Batal
+        </button>
+      </div>
+
+      <form onsubmit="sendRoomMessage(event)" class="shrink-0 p-2.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5">
+        <input id="chat-photo-input" type="file" accept="image/*" class="hidden" onchange="handleRoomMediaSelect(event, 'image')" />
+        <input id="chat-video-input" type="file" accept="video/*" class="hidden" onchange="handleRoomMediaSelect(event, 'video')" />
+
+        <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Kirim Foto"
+          class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-sky-400 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </button>
+
+        <button type="button" onclick="document.getElementById('chat-video-input').click()" title="Kirim Video"
+          class="ripple-btn w-9 h-9 rounded-full flex items-center justify-center bg-blue-50 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-blue-600 dark:text-sky-400 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+        </button>
+
+        <input id="room-message-input" type="text" placeholder="Ketik pesan..."
+          class="flex-1 min-w-0 px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-blue-500 text-[13.5px] text-slate-900 dark:text-white focus:outline-none" />
+
+        <button type="submit" class="ripple-btn btn-green-primary px-3.5 py-2 rounded-2xl text-white font-semibold text-[13px] shrink-0">
+          Kirim
+        </button>
+      </form>
+    </div>
+
+    <!-- ================= NAVIGASI BAWAH LIQUID GLASS ================= -->
+    <div id="bottom-nav-wrapper" class="fixed bottom-3 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none">
+      <nav aria-label="Navigasi Utama" class="liquid-glass-nav pointer-events-auto w-full max-w-[426px] rounded-full p-1.5 relative grid grid-cols-4 items-center">
+        <div id="liquid-pill" class="liquid-pill" style="transform: translateX(0%);"></div>
+
+        <button type="button" onclick="switchTab(0)" data-tab="0"
+          class="nav-tab ripple-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-full text-blue-600 dark:text-sky-400 font-semibold transition-all duration-300">
+          <svg class="w-[19px] h-[19px] mb-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="text-[11px] leading-none">Chat</span>
+        </button>
+
+        <button type="button" onclick="switchTab(1)" data-tab="1"
+          class="nav-tab ripple-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-full text-slate-500 dark:text-slate-400 font-medium transition-all duration-300">
+          <svg class="w-[19px] h-[19px] mb-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" stroke-dasharray="14 4"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span class="text-[11px] leading-none">Status</span>
+        </button>
+
+        <button type="button" onclick="switchTab(2)" data-tab="2"
+          class="nav-tab ripple-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-full text-slate-500 dark:text-slate-400 font-medium transition-all duration-300">
+          <svg class="w-[19px] h-[19px] mb-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="text-[11px] leading-none">Grup</span>
+        </button>
+
+        <button type="button" onclick="switchTab(3)" data-tab="3"
+          class="nav-tab ripple-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-full text-slate-500 dark:text-slate-400 font-medium transition-all duration-300">
+          <svg class="w-[19px] h-[19px] mb-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span class="text-[11px] leading-none">Profile</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ================= TOAST & MODAL ================= -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[390px] pointer-events-none flex flex-col gap-2"></div>
+
+    <div id="custom-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4 opacity-0">
+      <div id="modal-card" class="modal-card w-full max-w-[390px] rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl p-5 transform scale-95 opacity-0">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h3 id="modal-title" class="font-display font-bold text-[16px] text-slate-900 dark:text-white">Judul Modal</h3>
+          <button type="button" onclick="closeModal()" aria-label="Tutup"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div id="modal-body" class="mt-3.5 text-[13.5px] text-slate-600 dark:text-slate-300"></div>
       </div>
     </div>
 
-    <div class="date-strip" id="dateStrip"></div>
-
-    <!-- TAB 1: HOME -->
-    <section id="tab-home" class="tab-section active">
-      <div class="hero-card">
-        <div class="hero-badge">
-          <span class="live-dot"></span> REAL-TIME API-FOOTBALL
-        </div>
-        <h2>Pantau Skor Bola Tercepat di Halo+ Score</h2>
-        <p>Update skor langsung, statistik pertandingan, dan jadwal liga top dunia dalam satu tampilan hijau modern.</p>
-
-        <div class="stats-mini-grid">
-          <div class="stat-mini-box">
-            <strong id="statTotal">0</strong>
-            <span>Total Laga</span>
-          </div>
-          <div class="stat-mini-box">
-            <strong id="statLive" style="color:#6ee7b7;">0</strong>
-            <span>Sedang Live</span>
-          </div>
-          <div class="stat-mini-box">
-            <strong id="statFav">0</strong>
-            <span>Favorit</span>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="white-action-pill" onclick="switchTab(1, 'score')">Lihat Semua Score</button>
-          <button class="glass-pill-btn" onclick="filterByLiveQuick()">Filter Live</button>
-        </div>
-      </div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between; margin: 14px 2px 10px;">
-        <span style="font-size:14px; font-weight:800;">Pertandingan Pilihan Hari Ini</span>
-        <span id="apiStatusLabel" style="font-size:11px; color:#6ee7b7; font-weight:700;">Menghubungkan...</span>
-      </div>
-
-      <div id="homeMatchesContainer"></div>
-    </section>
-
-    <!-- TAB 2: SCORE (AiScore Full Feed) -->
-    <section id="tab-score" class="tab-section">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin: 6px 2px 12px;">
-        <span style="font-size:15px; font-weight:800;">Live Score & Hasil Liga</span>
-        <button class="white-action-pill" style="padding:6px 13px; font-size:11.5px;" onclick="fetchMatches(true)">Sync API</button>
-      </div>
-      <div id="scoreMatchesContainer"></div>
-    </section>
-
-    <!-- TAB 3: FAVORIT -->
-    <section id="tab-favorit" class="tab-section">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin: 6px 2px 12px;">
-        <span style="font-size:15px; font-weight:800;">Pertandingan Favorit</span>
-        <button class="glass-pill-btn" style="padding:6px 12px; font-size:11.5px;" onclick="clearFavorites()">Hapus Semua</button>
-      </div>
-      <div id="favoritMatchesContainer"></div>
-    </section>
-
-    <!-- TAB 4: PROFILE -->
-    <section id="tab-profile" class="tab-section">
-      <div class="profile-card">
-        <div class="avatar-ring">
-          <div class="avatar-inner">R</div>
-        </div>
-        <h3 style="font-size:17px; font-weight:800;">Reza</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-top:3px;">Halo+ Football Member • Bandung</p>
-        <div style="margin-top:14px; display:flex; justify-content:center; gap:10px;">
-          <button class="white-action-pill" onclick="fetchMatches(true)">Perbarui Data API</button>
-        </div>
-      </div>
-
-      <div class="profile-list-item">
-        <span>Status Koneksi API</span>
-        <span id="profileApiState" style="color:#6ee7b7; font-weight:800;">Aktif</span>
-      </div>
-      <div class="profile-list-item">
-        <span>Laga Tersimpan di Favorit</span>
-        <span id="profileFavCount" style="font-weight:800;">0 Laga</span>
-      </div>
-      <div class="profile-list-item">
-        <span>Auto-Refresh Skor</span>
-        <span style="color:#a7f3d0;">Setiap 60 Detik</span>
-      </div>
-    </section>
   </div>
 
-  <!-- LIQUID GLASS BOTTOM NAVIGATION -->
-  <nav class="liquid-nav-wrap" aria-label="Navigasi Utama">
-    <div class="liquid-nav" id="liquidNav">
-      <div class="liquid-indicator" id="liquidIndicator"></div>
-
-      <button class="nav-item active" data-index="0" data-tab="home" onclick="switchTab(0, 'home')">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/>
-        </svg>
-        <span>Home</span>
-      </button>
-
-      <button class="nav-item" data-index="1" data-tab="score" onclick="switchTab(1, 'score')">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 7l2.8 2-1.1 3.3h-3.4L9.2 9 12 7z"/>
-        </svg>
-        <span>Score</span>
-      </button>
-
-      <button class="nav-item" data-index="2" data-tab="favorit" onclick="switchTab(2, 'favorit')">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-        </svg>
-        <span>Favorit</span>
-      </button>
-
-      <button class="nav-item" data-index="3" data-tab="profile" onclick="switchTab(3, 'profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>
-        <span>Profile</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- CUSTOM CENTER MODAL (Detail Pertandingan) -->
-  <div id="matchModal" class="modal-backdrop" onclick="closeMatchModal(event)">
-    <div class="modal-box" onclick="event.stopPropagation()">
-      <button class="modal-close" onclick="closeMatchModal()">✕</button>
-      <div id="modalContent"></div>
-    </div>
-  </div>
-
-  <!-- Terhubung ke app.js -->
   <script src="app.js"></script>
 </body>
 </html>
