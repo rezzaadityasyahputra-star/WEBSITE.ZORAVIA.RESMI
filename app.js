@@ -2,12 +2,16 @@ const API_KEY = "a00df44d71e6cab4e3c778035a51df9c";
 
 let items = [];
 let favorites = JSON.parse(localStorage.getItem("cekscore_favs") || "[]");
+let likes = JSON.parse(localStorage.getItem("cekscore_likes") || "[]");
 let currentUser = JSON.parse(localStorage.getItem("cekscore_user") || "null");
+let privacySettings = JSON.parse(
+  localStorage.getItem("cekscore_privacy") || '{"privateProfile":false,"safeSearch":false}'
+);
 
 // Elemen DOM
 const html = document.documentElement;
 const themeToggle = document.getElementById("themeToggle");
-const themeIcon = document.getElementById("themeIcon");
+const themeIconUse = document.querySelector("#themeIconSvg use");
 const navItems = document.querySelectorAll(".nav-item");
 const navSlider = document.getElementById("navSlider");
 const tabSections = document.querySelectorAll(".tab-section");
@@ -22,13 +26,13 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toastEl.classList.remove("show"), 2000);
 }
 
-// 1. Tema Light / Dark (default putih / light)
+// 1. Tema Light / Dark
 const savedTheme = localStorage.getItem("cekscore_theme") || "light";
 applyTheme(savedTheme);
 
 function applyTheme(theme) {
   html.setAttribute("data-theme", theme);
-  themeIcon.textContent = theme === "light" ? "☀️" : "🌙";
+  themeIconUse.setAttribute("href", theme === "light" ? "#ic-sun" : "#ic-moon");
   localStorage.setItem("cekscore_theme", theme);
 }
 
@@ -49,15 +53,17 @@ function switchTab(index) {
 
   if (targetId === "tab-favorit") renderFavorites();
   if (targetId === "tab-pencarian") renderSearchResults(items);
+  if (targetId === "tab-profile") renderProfileHub();
 }
 
 navItems.forEach((btn, index) => {
   btn.addEventListener("click", () => switchTab(index));
 });
 
-// 3. Render Card Grid (mirip thumbnail YT)
+// 3. Render Card Grid (mirip thumbnail YT) + Suka & Favorit
 function createCardHTML(item) {
   const isFav = favorites.includes(item.id);
+  const isLiked = likes.includes(item.id);
   return `
     <article class="yt-card">
       <div class="thumb-wrap">
@@ -68,15 +74,30 @@ function createCardHTML(item) {
           loading="lazy"
           onerror="this.src='grid.png'; this.onerror=null;"
         />
-        <span class="score-badge">★ ${item.score}</span>
-        <button
-          type="button"
-          class="fav-btn ${isFav ? "active" : ""}"
-          data-id="${item.id}"
-          aria-label="Favorit"
-        >
-          ${isFav ? "♥" : "♡"}
-        </button>
+        <span class="score-badge">
+          <svg class="cs-icon cs-icon-sm"><use href="#ic-star"></use></svg>
+          <span>${item.score}</span>
+        </span>
+        <div class="card-actions-overlay">
+          <button
+            type="button"
+            class="mini-action-btn like-btn ${isLiked ? "liked" : ""}"
+            data-id="${item.id}"
+            aria-label="Suka"
+            title="Suka"
+          >
+            <svg class="cs-icon cs-icon-sm"><use href="#ic-heart"></use></svg>
+          </button>
+          <button
+            type="button"
+            class="mini-action-btn fav-btn ${isFav ? "faved" : ""}"
+            data-id="${item.id}"
+            aria-label="Favorit"
+            title="Favorit"
+          >
+            <svg class="cs-icon cs-icon-sm"><use href="#ic-bookmark"></use></svg>
+          </button>
+        </div>
       </div>
       <div class="card-body">
         <h3 class="card-title">${item.title}</h3>
@@ -90,31 +111,54 @@ function renderGrid(containerId, list) {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.innerHTML = list.map(createCardHTML).join("");
-  bindFavoriteButtons(container);
+  bindCardActions(container);
 }
 
-function bindFavoriteButtons(scope) {
+function pulseButton(btn) {
+  btn.classList.remove("pulse-anim");
+  void btn.offsetWidth;
+  btn.classList.add("pulse-anim");
+}
+
+function bindCardActions(scope) {
+  scope.querySelectorAll(".like-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pulseButton(btn);
+      const id = Number(btn.dataset.id);
+      if (likes.includes(id)) {
+        likes = likes.filter((x) => x !== id);
+        showToast("Dihapus dari Suka");
+      } else {
+        likes.push(id);
+        showToast("Ditambahkan ke Suka");
+      }
+      localStorage.setItem("cekscore_likes", JSON.stringify(likes));
+      refreshAllViews();
+    });
+  });
+
   scope.querySelectorAll(".fav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      pulseButton(btn);
       const id = Number(btn.dataset.id);
       if (favorites.includes(id)) {
         favorites = favorites.filter((f) => f !== id);
-        showToast("Dihapus dari favorit");
+        showToast("Dihapus dari Favorit");
       } else {
         favorites.push(id);
-        showToast("Ditambahkan ke favorit");
+        showToast("Ditambahkan ke Favorit");
       }
       localStorage.setItem("cekscore_favs", JSON.stringify(favorites));
-      updateFavUI();
+      refreshAllViews();
     });
   });
 }
 
-function updateFavUI() {
+function refreshAllViews() {
   document.getElementById("favCount").textContent = `${favorites.length} item`;
-  document.getElementById("statFav").textContent = favorites.length;
   renderGrid("homeGrid", getFilteredHomeItems());
   renderFavorites();
+  renderProfileHub();
 }
 
 function renderFavorites() {
@@ -161,7 +205,6 @@ async function doSearch() {
     return;
   }
 
-  // Cari langsung lewat API TMDB
   try {
     searchStatus.textContent = "Mencari...";
     searchStatus.style.display = "block";
@@ -180,6 +223,10 @@ async function doSearch() {
 
 searchInput.addEventListener("input", () => {
   const q = searchInput.value.trim().toLowerCase();
+  if (privacySettings.safeSearch) {
+    renderSearchResults(q ? items.filter((item) => item.title.toLowerCase().includes(q)) : items);
+    return;
+  }
   const filtered = q
     ? items.filter((item) => item.title.toLowerCase().includes(q))
     : items;
@@ -188,7 +235,7 @@ searchInput.addEventListener("input", () => {
 
 searchBtn.addEventListener("click", doSearch);
 
-// 6. Auth (Login / Register / Tamu)
+// 6. Auth (Login / Register / Tamu) + Fitur Privasi, Suka, Favorit setelah Login
 const authTabs = document.querySelectorAll(".auth-tab");
 const authIndicator = document.getElementById("authIndicator");
 const loginForm = document.getElementById("loginForm");
@@ -197,6 +244,11 @@ const guestLoginBtn = document.getElementById("guestLoginBtn");
 const authCard = document.getElementById("authCard");
 const profileCard = document.getElementById("profileCard");
 const logoutBtn = document.getElementById("logoutBtn");
+
+const hubPillBtns = document.querySelectorAll(".hub-pill-btn");
+const hubPanels = document.querySelectorAll(".hub-panel");
+const privPrivateToggle = document.getElementById("privPrivateToggle");
+const privSafeSearchToggle = document.getElementById("privSafeSearchToggle");
 
 authTabs.forEach((tab, idx) => {
   tab.addEventListener("click", () => {
@@ -209,6 +261,63 @@ authTabs.forEach((tab, idx) => {
   });
 });
 
+hubPillBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    hubPillBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const targetHub = btn.dataset.hub;
+    hubPanels.forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `hub-${targetHub}`);
+    });
+  });
+});
+
+function syncPrivacyUI() {
+  privPrivateToggle.classList.toggle("on", Boolean(privacySettings.privateProfile));
+  privSafeSearchToggle.classList.toggle("on", Boolean(privacySettings.safeSearch));
+  localStorage.setItem("cekscore_privacy", JSON.stringify(privacySettings));
+}
+
+privPrivateToggle.addEventListener("click", () => {
+  privacySettings.privateProfile = !privacySettings.privateProfile;
+  syncPrivacyUI();
+  showToast(privacySettings.privateProfile ? "Profil Privat aktif" : "Profil Publik aktif");
+});
+
+privSafeSearchToggle.addEventListener("click", () => {
+  privacySettings.safeSearch = !privacySettings.safeSearch;
+  syncPrivacyUI();
+  showToast(privacySettings.safeSearch ? "Pencarian Aman aktif" : "Pencarian Aman nonaktif");
+});
+
+function renderMiniList(containerId, idArray, emptyText) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const matched = items.filter((it) => idArray.includes(it.id));
+  if (matched.length === 0) {
+    container.innerHTML = `<div class="hub-empty">${emptyText}</div>`;
+    return;
+  }
+  container.innerHTML = matched
+    .map(
+      (it) => `
+      <div class="mini-saved-item">
+        <span class="mini-saved-title">${it.title}</span>
+        <span class="mini-saved-score">★ ${it.score}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderProfileHub() {
+  document.getElementById("hubLikeCount").textContent = likes.length;
+  document.getElementById("hubFavCount").textContent = favorites.length;
+  syncPrivacyUI();
+  renderMiniList("hubLikeList", likes, "Belum ada item yang disukai.");
+  renderMiniList("hubFavList", favorites, "Belum ada item di favorit.");
+}
+
 function setUser(user) {
   currentUser = user;
   if (user) {
@@ -218,7 +327,7 @@ function setUser(user) {
     document.getElementById("profileName").textContent = user.name;
     document.getElementById("profileRole").textContent = user.role;
     document.getElementById("profileAvatar").textContent = user.name.charAt(0).toUpperCase();
-    document.getElementById("statFav").textContent = favorites.length;
+    renderProfileHub();
   } else {
     localStorage.removeItem("cekscore_user");
     authCard.style.display = "block";
@@ -252,7 +361,7 @@ logoutBtn.addEventListener("click", () => {
   showToast("Berhasil keluar");
 });
 
-// 7. Ambil Data Murni dari API (tanpa data dummy)
+// 7. Ambil Data Murni dari API
 function mapApiItem(m) {
   return {
     id: m.id,
@@ -280,7 +389,7 @@ async function loadData() {
     if (Array.isArray(data.results) && data.results.length > 0) {
       items = data.results.map(mapApiItem);
       homeStatus.style.display = "none";
-      updateFavUI();
+      refreshAllViews();
     } else {
       items = [];
       homeStatus.textContent = "Tidak ada data yang dikembalikan oleh API.";
