@@ -1,16 +1,6 @@
 const API_KEY = "a00df44d71e6cab4e3c778035a51df9c";
 
-// Data cadangan lokal menggunakan grid.png
-const fallbackItems = [
-  { id: 1, title: "Highlight Match #1", category: "populer", score: 9.2, meta: "120K ditonton • 2 jam lalu", image: "grid.png" },
-  { id: 2, title: "Review Skor Terbaik Minggu Ini", category: "rating", score: 9.5, meta: "89K ditonton • 5 jam lalu", image: "grid.png" },
-  { id: 3, title: "Analisis Pertandingan Seru", category: "populer", score: 8.8, meta: "210K ditonton • 1 hari lalu", image: "grid.png" },
-  { id: 4, title: "Kompilasi Momen Terbaik", category: "rating", score: 9.1, meta: "64K ditonton • 2 hari lalu", image: "grid.png" },
-  { id: 5, title: "Update Klasemen Terbaru", category: "populer", score: 8.6, meta: "52K ditonton • 3 hari lalu", image: "grid.png" },
-  { id: 6, title: "Top Rating Bulan Ini", category: "rating", score: 9.4, meta: "145K ditonton • 4 hari lalu", image: "grid.png" }
-];
-
-let items = [...fallbackItems];
+let items = [];
 let favorites = JSON.parse(localStorage.getItem("cekscore_favs") || "[]");
 let currentUser = JSON.parse(localStorage.getItem("cekscore_user") || "null");
 
@@ -22,31 +12,32 @@ const navItems = document.querySelectorAll(".nav-item");
 const navSlider = document.getElementById("navSlider");
 const tabSections = document.querySelectorAll(".tab-section");
 const toastEl = document.getElementById("toast");
+const homeStatus = document.getElementById("homeStatus");
+const searchStatus = document.getElementById("searchStatus");
 
-// Utilitas Toast
 function showToast(message) {
   toastEl.textContent = message;
   toastEl.classList.add("show");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  showToast.timer = setTimeout(() => toastEl.classList.remove("show"), 2000);
 }
 
-// 1. Light / Dark Mode
-const savedTheme = localStorage.getItem("cekscore_theme") || "dark";
+// 1. Tema Light / Dark (default putih / light)
+const savedTheme = localStorage.getItem("cekscore_theme") || "light";
 applyTheme(savedTheme);
 
 function applyTheme(theme) {
   html.setAttribute("data-theme", theme);
-  themeIcon.textContent = theme === "dark" ? "🌙" : "☀️";
+  themeIcon.textContent = theme === "light" ? "☀️" : "🌙";
   localStorage.setItem("cekscore_theme", theme);
 }
 
 themeToggle.addEventListener("click", () => {
-  const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  const next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
   applyTheme(next);
 });
 
-// 2. Navigasi Liquid Glass dengan Efek Geser
+// 2. Navigasi Liquid Glass geser
 function switchTab(index) {
   navItems.forEach((btn, i) => btn.classList.toggle("active", i === index));
   navSlider.style.transform = `translateX(${index * 100}%)`;
@@ -57,7 +48,7 @@ function switchTab(index) {
   });
 
   if (targetId === "tab-favorit") renderFavorites();
-  if (targetId === "tab-pencarian") renderGrid("searchGrid", items);
+  if (targetId === "tab-pencarian") renderSearchResults(items);
 }
 
 navItems.forEach((btn, index) => {
@@ -82,16 +73,14 @@ function createCardHTML(item) {
           type="button"
           class="fav-btn ${isFav ? "active" : ""}"
           data-id="${item.id}"
-          aria-label="Tambah ke favorit"
+          aria-label="Favorit"
         >
           ${isFav ? "♥" : "♡"}
         </button>
       </div>
       <div class="card-body">
         <h3 class="card-title">${item.title}</h3>
-        <div class="card-meta">
-          <span>${item.meta}</span>
-        </div>
+        <div class="card-meta">${item.meta}</div>
       </div>
     </article>
   `;
@@ -135,7 +124,7 @@ function renderFavorites() {
   renderGrid("favoritGrid", favList);
 }
 
-// 4. Filter Pill di Home
+// 4. Filter Pill
 let activeFilter = "all";
 function getFilteredHomeItems() {
   if (activeFilter === "all") return items;
@@ -151,19 +140,52 @@ document.querySelectorAll(".filter-pills .pill-btn").forEach((btn) => {
   });
 });
 
-// 5. Pencarian
+// 5. Pencarian langsung dari API data
 const searchInput = document.getElementById("searchInput");
 const searchBtn = document.getElementById("searchBtn");
 
-function doSearch() {
-  const q = searchInput.value.trim().toLowerCase();
-  const result = q
-    ? items.filter((item) => item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q))
-    : items;
-  renderGrid("searchGrid", result);
+function renderSearchResults(list) {
+  renderGrid("searchGrid", list);
+  if (list.length === 0) {
+    searchStatus.textContent = "Data tidak ditemukan.";
+    searchStatus.style.display = "block";
+  } else {
+    searchStatus.style.display = "none";
+  }
 }
 
-searchInput.addEventListener("input", doSearch);
+async function doSearch() {
+  const q = searchInput.value.trim();
+  if (!q) {
+    renderSearchResults(items);
+    return;
+  }
+
+  // Cari langsung lewat API TMDB
+  try {
+    searchStatus.textContent = "Mencari...";
+    searchStatus.style.display = "block";
+    const res = await fetch(
+      `https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&language=id-ID&query=${encodeURIComponent(q)}`
+    );
+    if (!res.ok) throw new Error("Gagal mencari");
+    const data = await res.json();
+    const results = (data.results || []).map(mapApiItem);
+    renderSearchResults(results);
+  } catch {
+    const local = items.filter((item) => item.title.toLowerCase().includes(q.toLowerCase()));
+    renderSearchResults(local);
+  }
+}
+
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = q
+    ? items.filter((item) => item.title.toLowerCase().includes(q))
+    : items;
+  renderSearchResults(filtered);
+});
+
 searchBtn.addEventListener("click", doSearch);
 
 // 6. Auth (Login / Register / Tamu)
@@ -209,7 +231,7 @@ loginForm.addEventListener("submit", (e) => {
   const email = document.getElementById("loginEmail").value.trim();
   const name = email.split("@")[0] || "Pengguna";
   setUser({ name, role: email });
-  showToast(`Selamat datang, ${name}!`);
+  showToast(`Selamat datang, ${name}`);
 });
 
 registerForm.addEventListener("submit", (e) => {
@@ -217,7 +239,7 @@ registerForm.addEventListener("submit", (e) => {
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
   setUser({ name, role: email });
-  showToast(`Akun berhasil dibuat, halo ${name}!`);
+  showToast(`Akun dibuat, halo ${name}`);
 });
 
 guestLoginBtn.addEventListener("click", () => {
@@ -230,30 +252,44 @@ logoutBtn.addEventListener("click", () => {
   showToast("Berhasil keluar");
 });
 
-// 7. Inisialisasi API (menggunakan API_KEY yang diberikan, fallback otomatis ke grid.png)
-async function loadData() {
-  try {
-    // Contoh endpoint TMDB populer (jika API_KEY berasal dari TMDB)
-    const res = await fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&language=id-ID&page=1`);
-    if (!res.ok) throw new Error("API tidak merespons");
-    const data = await res.json();
-    if (Array.isArray(data.results) && data.results.length > 0) {
-      items = data.results.slice(0, 12).map((m, i) => ({
-        id: m.id,
-        title: m.title || `Item #${i + 1}`,
-        category: m.vote_average >= 7 ? "rating" : "populer",
-        score: Number(m.vote_average || 0).toFixed(1),
-        meta: `${m.release_date || "Terbaru"} • ${Math.round(m.popularity || 0)} views`,
-        image: m.backdrop_path ? `https://image.tmdb.org/t/p/w500${m.backdrop_path}` : "grid.png"
-      }));
-    }
-  } catch {
-    // Tetap gunakan fallbackItems dengan grid.png jika offline atau API gagal
-    items = [...fallbackItems];
-  }
-  updateFavUI();
+// 7. Ambil Data Murni dari API (tanpa data dummy)
+function mapApiItem(m) {
+  return {
+    id: m.id,
+    title: m.title || m.name || "Tanpa Judul",
+    category: m.vote_average >= 7 ? "rating" : "populer",
+    score: Number(m.vote_average || 0).toFixed(1),
+    meta: `${m.release_date || "Terbaru"} • ${Math.round(m.popularity || 0)} views`,
+    image: m.backdrop_path
+      ? `https://image.tmdb.org/t/p/w500${m.backdrop_path}`
+      : "grid.png"
+  };
 }
 
-// Jalankan saat halaman dimuat
+async function loadData() {
+  homeStatus.textContent = "Memuat data dari API...";
+  homeStatus.style.display = "block";
+
+  try {
+    const res = await fetch(
+      `https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&language=id-ID&page=1`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (Array.isArray(data.results) && data.results.length > 0) {
+      items = data.results.map(mapApiItem);
+      homeStatus.style.display = "none";
+      updateFavUI();
+    } else {
+      items = [];
+      homeStatus.textContent = "Tidak ada data yang dikembalikan oleh API.";
+    }
+  } catch (err) {
+    items = [];
+    homeStatus.textContent = `Gagal memuat data dari API (${err.message}). Pastikan koneksi internet aktif dan API key valid.`;
+  }
+}
+
 setUser(currentUser);
 loadData();
